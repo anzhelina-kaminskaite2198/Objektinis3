@@ -4,6 +4,8 @@ Objektinio programavimo kurso darbas. Programa leidžia surinkti studentų namų
 pažymius (įvedant ranka, sugeneruojant atsitiktinai arba nuskaitant iš failo) ir apskaičiuoja
 galutinį balą dviem būdais – pagal namų darbų **vidurkį** ir pagal jų **medianą**.
 
+
+
 - **v0.2** – studentų skirstymas į dvi grupes, rūšiavimas, rašymas į failus, laiko matavimas.
 - **v0.3** – visos funkcijos veikia ir su `std::vector`, ir su `std::list`; konteinerių palyginimas.
 - **v1.0** – trys studentų dalijimo strategijos (+ papildoma „Mano“), efektyvūs STL algoritmai, `CMakeLists.txt`.
@@ -13,6 +15,8 @@ darbui su `Studentas`, galutiniai balai skaičiuojami automatiškai pačioje kla
 - **v1.5** – vietoje vienos klasės sukurtos dvi: **abstrakti bazinė klasė `Zmogus`** ir iš jos išvestinė klasė `Studentas`.
   Abstrakčios klasės objekto sukurti negalima; `Studentas` palaiko v1.2 realizuotą trejų (penkių) metodų taisyklę, o programos
   veikimo logika išlieka tokia pati kaip v1.2.
+- **v2.0** – **Doxygen** dokumentacija (HTML, katalogas `dokumentacija/html`) ir **unit testai** su GoogleTest (`tests/unit_tests.cpp`), integruoti į `CMakeLists.txt`.
+- **v3.0** – diegimo failas **Setup.exe** (Inno Setup): programa įdiegiama į `C:\Program Files\VU\Anzhelina-Kaminskaite`, sukuriamos nuorodos darbalaukyje ir Start meniu (VU → Anzhelina-Kaminskaite), programa visada paleidžiama su administratoriaus teisėmis; bibliotekos `studentas_lib` kodas (klasės `Zmogus` ir `Studentas`) kompiliuojamas į dinaminę biblioteką (**DLL**); release kuriamas automatiškai per GitHub Actions.
 
 
 Galutinio balo formulės:
@@ -28,6 +32,12 @@ Galutinis balas suapvalinamas iki dviejų skaitmenų po kablelio.
 
 ## Turinys
 
+- [Kas naujo v3.0](#kas-naujo-v30)
+  - [Diegimas per Setup.exe](#diegimas-per-setupexe)
+  - [Administratoriaus teisės](#administratoriaus-teisės)
+  - [DLL biblioteka](#dll-biblioteka)
+  - [Setup.exe kūrimas ir release](#setupexe-kūrimas-ir-release)
+- [Kas naujo v2.0](#kas-naujo-v20)
 - [Kas naujo v1.5](#kas-naujo-v15)
 - [Kas naujo v1.2](#kas-naujo-v12)
 - [Diegimas ir paleidimas](#diegimas-ir-paleidimas)
@@ -52,6 +62,170 @@ Galutinis balas suapvalinamas iki dviejų skaitmenų po kablelio.
   - [Išvados](#išvados)
 - [Versijos (releases)](#versijos-releases)
 
+
+---
+
+## Kas naujo v3.0
+
+
+| Pakeitimas | Aprašymas |
+
+|---|---|
+
+| Diegimo failas `Setup.exe` | Sukurtas su **Inno Setup** pagal `setup.iss`. Diegia programą į `C:\Program Files\VU\Anzhelina-Kaminskaite`, kartu įdiegiama DLL, MSVC vykdymo bibliotekos ir README. Diegimo programa leidžia pašalinti programą (Settings → Apps arba Start meniu). |
+
+| Nuorodos | Sukuriamos **darbalaukyje** ir **Start meniu** (**VU → Anzhelina-Kaminskaite**), taip pat nuoroda programai pašalinti. |
+
+| Administratoriaus teisės | `Setup.exe` paleidžiamas kaip administratorius (`PrivilegesRequired=admin`), o `studentai.exe` visada startuoja su administratoriaus teisėmis (žr. [Administratoriaus teisės](#administratoriaus-teisės)). |
+
+| DLL biblioteka | `studentas_lib` (klasės `Zmogus` ir `Studentas`) kompiliuojama kaip **dinaminė biblioteka** ir naudojama programos `studentai.exe` (žr. [DLL biblioteka](#dll-biblioteka)). |
+
+| Automatinis release | GitHub Actions (`.github/workflows/release.yml`) sukompiliuoja programą, sukuria `Setup.exe` ir prideda jį prie GitHub release, kai nusiunčiama žyma `v3.0`. |
+
+| Instrukcija | Diegimo ir naudojimo instrukcija – [INSTRUKCIJA.md](INSTRUKCIJA.md). |
+
+
+
+Programos veikimo logika (meniu, įvestis, išvestis, dalijimo strategijos, testavimas) nepasikeitė.
+
+
+### Diegimas per Setup.exe
+
+
+1. Skiltyje **Releases** atsisiųskite `Setup.exe` (v3.0).
+
+2. Paleiskite jį. Windows paprašys administratoriaus teisių – paspauskite **Yes**.
+
+3. Programa įdiegiama į `C:\Program Files\VU\Anzhelina-Kaminskaite`.
+
+4. Paleiskite programą per nuorodą darbalaukyje arba per **Start meniu → VU → Anzhelina-Kaminskaite**.
+
+5. Pašalinti galima per **Start meniu → VU → Anzhelina-Kaminskaite → Pašalinti** arba per Settings → Apps.
+
+
+
+Diegimo programa nereikalauja Visual Studio ar CMake, o kartu įdiegia ir reikiamas MSVC vykdymo bibliotekas (`vcruntime140.dll`, `vcruntime140_1.dll`, `msvcp140.dll`).
+
+
+
+### Administratoriaus teisės
+
+
+
+Programa paleidžiama su administratoriaus teisėmis dviem būdais:
+
+
+
+- **Manifestas.** `CMakeLists.txt` programai `studentai` pridėta MSVC parinktis `/MANIFESTUAC:level='requireAdministrator'`, todėl Windows prie kiekvieno paleidimo paprašo administratoriaus teisių.
+
+- **Registro žyma.** `setup.iss` įdiegimo metu įrašo `~ RUNASADMIN` reikšmę į `HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\Layers`; ji pašalinama kartu su programa.
+
+
+
+Administratoriaus teisių reikia todėl, kad programa diegiama į `Program Files` ir savo darbo failus (`vargseliai.txt`, `kietuoliai.txt`, testiniai failai) rašo į aplanką, kuriame yra paleista.
+
+
+
+### DLL biblioteka
+
+
+
+Biblioteka `studentas_lib` (`Studentas.cpp` – klasės `Zmogus` ir `Studentas`, `>>` / `<<` operatoriai, `Vidurkis()` ir `Mediana()`) kompiliuojama kaip `SHARED`, t. y. į **DLL**, o ne statinę biblioteką:
+
+
+
+```
+
+add_library(studentas_lib SHARED Studentas.cpp)
+
+set_target_properties(studentas_lib PROPERTIES WINDOWS_EXPORT_ALL_SYMBOLS ON)
+
+target_link_libraries(studentai PRIVATE studentas_lib)
+
+```
+
+
+
+`WINDOWS_EXPORT_ALL_SYMBOLS` leidžia eksportuoti klases iš DLL nekeičiant antraščių. Programa `studentai.exe` ir unit testai naudoja tą pačią DLL, todėl ji turi būti tame pačiame aplanke kaip `studentai.exe` (CMake tai padaro pats, o `Setup.exe` ją įdiegia į diegimo aplanką). Šablonai iš `StudentuFunkcijos.h` lieka pačioje programoje, nes šablonų į DLL perkelti negalima.
+
+
+
+**Kaip patikrinti, kad DLL naudojama:** laikinai pervadinkite `studentas_lib.dll` ir paleiskite `studentai.exe` – Windows praneš, kad trūksta DLL. Pervadinus atgal programa vėl veikia.
+
+
+
+### Setup.exe kūrimas ir release
+
+
+
+**Automatiškai (GitHub Actions).** Nusiuntus žymą:
+
+
+
+```
+
+git tag v3.0
+
+git push origin v3.0
+
+```
+
+
+
+darbo eiga `release.yml` sukompiliuoja programą (`-DBUILD_TESTS=OFF`), paleidžia Inno Setup ir prie release prideda `Setup.exe`.
+
+
+
+**Rankiniu būdu.**
+
+
+
+```
+
+cmake -S . -B build -A x64 -DBUILD_TESTS=OFF
+
+cmake --build build --config Release
+
+```
+
+
+
+Tada įdiekite [Inno Setup](https://jrsoftware.org/isdl.php), atidarykite `setup.iss` ir paspauskite **Build → Compile**. Rezultatas – `output\Setup.exe`.
+
+---
+ 
+## Kas naujo v2.0
+
+| Pakeitimas | Aprašymas |
+|---|---|
+| Doxygen dokumentacija | Klasės `Zmogus`, `Studentas`, `NeteisingiDuomenys`, `Laikmatis` ir visi failai aprašyti Doxygen komentarais (`@brief`, `@param`, `@return`). Sugeneruota HTML dokumentacija – `dokumentacija/html/index.html`, konfigūracija – `dokumentacija/Doxyfile`. |
+| Unit testai | 15 testų su **GoogleTest** (`tests/unit_tests.cpp`), testuojama klasė `Studentas`: konstruktoriai, getteriai / setteriai, `Vidurkis()` ir `Mediana()`, penkių metodų taisyklė, `>>` / `<<` operatoriai, priskyrimas sau, polimorfinis naikinimas per `Zmogus*`, `Zmogus` abstraktumas (`static_assert`). |
+| CMake | GoogleTest atsisiunčiamas automatiškai (`FetchContent`), testai paleidžiami per `ctest`; pridėtas `docs` taikinys dokumentacijai generuoti. |
+| Repozitorija | Atnaujintas `.gitignore` (IDE ir build failai nekeliami). |
+
+### Unit testų paleidimas
+
+```
+cmake -S . -B build
+cmake --build build
+cd build
+ctest --output-on-failure      # arba ./unit_tests (Windows: .\\unit_tests.exe)
+```
+
+![Unit testų rezultatas](nuotraukos/unit-testai.png)
+
+Testai buvo naudingi ir praktiškai: pirmoji perkėlimo operatoriaus testo versija per klaidą kvietė kopijavimą (`a = b` vietoje `a = move(b)`) ir nepraėjo – testas iškart parodė, kad kopijavimas ir perkėlimas elgiasi skirtingai.
+
+### Dokumentacijos generavimas
+
+```
+cd dokumentacija
+doxygen Doxyfile                # arba: cmake --build build --target docs
+```
+
+Atidarykite `dokumentacija/html/index.html` naršyklėje.
+
+![Doxygen dokumentacija](nuotraukos/doxygen.png)
 
 ---
  
@@ -85,7 +259,7 @@ Galutinis balas suapvalinamas iki dviejų skaitmenų po kablelio.
 
 ## Diegimas ir paleidimas
 
-**Reikalavimai:** C++17 palaikantis kompiliatorius (`g++`, `clang++` arba MSVC) ir CMake ≥ 3.10.
+**Reikalavimai:** C++17 palaikantis kompiliatorius (`g++`, `clang++` arba MSVC) ir CMake ≥ 3.14 (testams reikia interneto ryšio pirmo kompiliavimo metu – atsisiunčiamas GoogleTest). Dokumentacijai – Doxygen (nebūtina). Testų galima nekompiliuoti: `cmake -S . -B build -DBUILD_TESTS=OFF`.
 C++17 reikalingas dėl `if constexpr` ir `is_same_v`, naudojamų šablonuose.
 
 ### Su CMake (rekomenduojama)
@@ -598,6 +772,8 @@ Visi laikai – sekundėmis, 3 testų vidurkis. Greičiausia strategija kiekvien
 | `v1.0` | `v1.0` | Dalijimo strategijos S1, S2, Mano, Optimizuota; efektyvūs STL algoritmai; `CMakeLists.txt`; pilnas README |
 | `v1.1` | `V1.1` | `struct Studentas` pakeista `class`; `struct` / `class` palyginimas; optimizavimo flag'ų tyrimas |
 | `v1.2` | `v1.2` | Penkių metodų taisyklė ir jos demonstracija, perdengti `>>` / `<<` operatoriai, automatinis galutinių balų skaičiavimas |
+| `v1.5` | `V1.5` | Abstrakti bazinė klasė `Zmogus`, išvestinė klasė `Studentas` |
+| `v2.0` | `V2.0` | Doxygen HTML dokumentacija, GoogleTest unit testai, CMake su testais |
 
 ### v.pradinė
 
@@ -667,3 +843,25 @@ atsitiktinis generavimas (`rand()`), galutinis balas pagal vidurkį ir medianą,
 - Programos veikimo logika (meniu, įvestis, išvestis, strategijos) nepakito.
 **Apribojimai:** po dalijimo pradinis konteineris išvalomas; `RikiotiStudentus` palaiko tik `vector<Studentas>` ir `list<Studentas>`;
 10 mln. įrašų testui reikia kelių GB RAM (ypač S1).
+
+### v2.0
+
+- Visas kodas aprašytas Doxygen komentarais, sugeneruota HTML dokumentacija (`dokumentacija/html`).
+- Realizuota 15 unit testų su GoogleTest klasei `Studentas` (žr. [Kas naujo v2.0](#kas-naujo-v20)).
+- `CMakeLists.txt`: atskira biblioteka `studentas_lib`, `unit_tests` taikinys, `ctest`, `docs` taikinys.
+- Sutvarkytas `.gitignore`, repozitorijoje – tik išeities failai, dokumentacija ir nuotraukos.
+
+
+### v3.0
+
+- Sukurtas `Setup.exe` (Inno Setup, `setup.iss`): diegimas į `C:\Program Files\VU\Anzhelina-Kaminskaite`, nuorodos darbalaukyje ir Start meniu (VU → Anzhelina-Kaminskaite).
+
+- `Setup.exe` paleidžiamas kaip administratorius, o programa `studentai.exe` visada startuoja su administratoriaus teisėmis (manifestas + `RUNASADMIN`).
+
+- Biblioteka `studentas_lib` (klasės `Zmogus` ir `Studentas`) perkelta į dinaminę biblioteką (DLL).
+
+- Pridėta instrukcija `INSTRUKCIJA.md` ir automatinis release per GitHub Actions.
+
+- `CMakeLists.txt`: `studentas_lib` tapo `SHARED`, pridėtas administratoriaus manifestas.
+
+
