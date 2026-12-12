@@ -7,7 +7,13 @@
 #include <utility>
 using namespace std;
 
-class Zmogus{
+#ifdef STUDENTAS_DLL_EXPORTS
+    #define STUDENTAS_API __declspec(dllexport)
+#else
+    #define STUDENTAS_API __declspec(dllimport)
+#endif
+
+class STUDENTAS_API Zmogus{
 protected:
     string vardas_;
     string pavarde_;
@@ -28,7 +34,7 @@ public:
     virtual void spausdinti() const = 0;
 };
 
-class Studentas: public Zmogus{
+class STUDENTAS_API Studentas: public Zmogus{
 private:
     vector<double> namuDarbai_;
     double egzaminas_;
@@ -65,4 +71,10 @@ public:
 
     void spausdinti() const override;
 };
+STUDENTAS_API istream& operator>>(istream& in, Studentas& a);
+STUDENTAS_API ostream& operator<<(ostream& out, const Studentas& a);
+
+STUDENTAS_API double Vidurkis(const Studentas& a);
+STUDENTAS_API double Mediana(const Studentas& a);
+
 #endif
